@@ -205,6 +205,31 @@ def publish(folder, version, commit, number):
         raise UpdateError("The release repository must pass anonymous access validation before publication")
     row = api.request(f"/releases/tags/{tag}", optional=True)
     original_tag = api.request(f"/tags/{tag}", optional=True)
+    # Automatic retries must not replace an immutable, already verified release.
+    if os.environ.get("AUTO_RELEASE") == "1" and row and not row["draft"]:
+        if not original_tag:
+            raise UpdateError("Published release has no Git tag")
+        previous = original_tag["commit"]["sha"]
+        if previous != commit:
+            subprocess.run(("git", "merge-base", "--is-ancestor", previous, commit), cwd=ROOT, check=True)
+            changed = git("diff", "--name-only", "--no-renames", previous, commit).splitlines()
+            documentation = {"README.md", "RELEASE_PROCESS.md", "CONTRIBUTING.md", "SUPPORT.md",
+                             "SECURITY.md", "ISSUE_MANAGEMENT.md", "ROADMAP.md", "REPOSITORY_SYNC.md",
+                             "Jenkinsfile", "Jenkinsfile.release", "tools/readme_release.py", "tools/ci_release.py"}
+            if any(path not in documentation and not path.startswith(("docs/screenshots/", ".gitea/ISSUE_TEMPLATE/",
+                                                                        ".github/ISSUE_TEMPLATE/")) for path in changed):
+                raise UpdateError("Application changes require a new authoritative VERSION.md release")
+        existing = verify_manifest(api.client.read(api.client.attachment(row, version, MANIFEST), 2 * 1024**2),
+                                   api.client.source["public_key"], version)
+        if (existing.commit != previous or existing.notes != notes_at(previous, version)
+                or row["body"] != existing.notes or row["target_commitish"] != previous
+                or row["prerelease"] != (not version.endswith("_stable"))
+                or {entry["name"] for entry in row["assets"]} != files_for(existing)):
+            raise UpdateError("Existing release identity or signature is inconsistent")
+        for package in existing.packages.values():
+            api.client.attachment(row, version, package.name, package.size)
+        print(f"{version} is already published with a verified signed manifest; preserving its original artifacts")
+        return
     if original_tag and original_tag["commit"]["sha"] != commit:
         raise UpdateError("An existing version tag points at a different commit")
     if row and not row["draft"]:

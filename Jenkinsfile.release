@@ -53,8 +53,15 @@ pipeline {
         stage('Publish and verify anonymous downloads') {
             when { expression { !params.VERIFY_ONLY && params.AUTHORIZE_PUBLICATION } }
             steps {
-                withCredentials([string(credentialsId: 'arm-gitea-release', variable: 'ARM_GITEA_PUBLISH_TOKEN')]) {
-                    bat '@.ci\\python\\Scripts\\python.exe tools\\ci_release.py publish release\\pinned %ARM_PIN_COMMIT% %ARM_PIN_BUILD% --version %ARM_PIN_VERSION%'
+                script {
+                    def automatic = currentBuild.getBuildCauses('hudson.model.Cause$UpstreamCause').any { cause ->
+                        cause.upstreamProject == 'Adaptive-Resource-Monitor/Build-and-Archive' && cause.upstreamBuild.toString() == params.BUILD_TO_PUBLISH
+                    }
+                    withEnv(["AUTO_RELEASE=${automatic ? '1' : '0'}"]) {
+                        withCredentials([string(credentialsId: 'arm-gitea-release', variable: 'ARM_GITEA_PUBLISH_TOKEN')]) {
+                            bat '@.ci\\python\\Scripts\\python.exe tools\\ci_release.py publish release\\pinned %ARM_PIN_COMMIT% %ARM_PIN_BUILD% --version %ARM_PIN_VERSION%'
+                        }
+                    }
                 }
             }
         }
