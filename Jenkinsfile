@@ -88,6 +88,19 @@ pipeline {
         }
     }
     post {
+        success {
+            script {
+                if (env.ARM_DOCS_ONLY == 'false') {
+                    build job: 'Publish-Release', wait: false, parameters: [
+                        string(name: 'BUILD_TO_PUBLISH', value: env.BUILD_NUMBER),
+                        string(name: 'SOURCE_COMMIT', value: env.ARM_SOURCE_COMMIT),
+                        string(name: 'RELEASE_VERSION', value: env.ARM_VERSION),
+                        booleanParam(name: 'VERIFY_ONLY', value: false),
+                        booleanParam(name: 'AUTHORIZE_PUBLICATION', value: true)
+                    ]
+                }
+            }
+        }
         cleanup {
             deleteDir()
             echo 'Removed the ARM build workspace. Any successfully archived artifacts remain in Jenkins.'
