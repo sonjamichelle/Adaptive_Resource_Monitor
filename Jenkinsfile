@@ -1,5 +1,5 @@
 pipeline {
-    agent { label 'inkiron-windows-x64' }
+    agent { label 'adaptive-resource-monitor-windows-x64' }
     options {
         skipDefaultCheckout()
         disableConcurrentBuilds()

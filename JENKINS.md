@@ -2,8 +2,8 @@
 
 The Phantom Jenkins controller's Applications view contains the
 [Adaptive Resource Monitor folder](https://phantom.zapto.org:8080/jenkins/job/Adaptive-Resource-Monitor/).
-Both jobs use the existing inkiron-windows native Windows x64 agent through
-its inkiron-windows-x64 label. The agent needs Windows Git, Python 3.12 x64,
+Both jobs use the native Windows x64 machine on Rain through the
+adaptive-resource-monitor-windows-x64 label. The agent needs Windows Git, Python 3.12 x64,
 trusted HTTPS, workspace write access and permission to create a private
 Windows desktop for acceptance. The build stages a hash-pinned and
 Authenticode-verified Inno Setup 7.1.1 portable compiler in the workspace.
