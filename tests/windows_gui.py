@@ -42,6 +42,17 @@ class ProcessInfo(ct.Structure):
     _fields_ = [("process", w.HANDLE), ("thread", w.HANDLE), ("pid", w.DWORD), ("tid", w.DWORD)]
 
 
+def window_station():
+    """This process's window station: WinSta0 for a logged-on user, another one for a build agent that runs as a service."""
+    station = bind(USER, "GetProcessWindowStation", w.HANDLE)()
+    get = bind(USER, "GetUserObjectInformationW", w.BOOL,
+               w.HANDLE, ct.c_int, ct.c_void_p, w.DWORD, ct.POINTER(w.DWORD))
+    buf, required = ct.create_unicode_buffer(256), w.DWORD()
+    if not get(station, 2, buf, ct.sizeof(buf), ct.byref(required)):
+        raise ct.WinError(ct.get_last_error())
+    return buf.value
+
+
 def start_isolated(argv, desktop_name, timeout=210):
     create_desktop = bind(USER, "CreateDesktopW", w.HANDLE,
                           w.LPCWSTR, w.LPCWSTR, ct.c_void_p, w.DWORD, w.DWORD, ct.c_void_p)
@@ -57,7 +68,7 @@ def start_isolated(argv, desktop_name, timeout=210):
     status = bind(KERNEL, "GetExitCodeProcess", w.BOOL, w.HANDLE, ct.POINTER(w.DWORD))
     terminate = bind(KERNEL, "TerminateProcess", w.BOOL, w.HANDLE, w.UINT)
     launch = Startup()
-    launch.cb, launch.desktop = ct.sizeof(Startup), f"WinSta0\\{desktop_name}"
+    launch.cb, launch.desktop = ct.sizeof(Startup), f"{window_station()}\\{desktop_name}"
     process = ProcessInfo()
     try:
         command = ct.create_unicode_buffer(subprocess.list2cmdline(argv))
