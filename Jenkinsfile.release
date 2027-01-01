@@ -1,5 +1,11 @@
 pipeline {
-    agent { label 'adaptive-resource-monitor-windows-x64' }
+    agent {
+        node {
+            label 'adaptive-resource-monitor-windows-x64'
+            // Short: PySide6 has files that pass the Windows path limit in Jenkins' own folder name.
+            customWorkspace 'arm-publish'
+        }
+    }
     options {
         skipDefaultCheckout()
         disableConcurrentBuilds()
