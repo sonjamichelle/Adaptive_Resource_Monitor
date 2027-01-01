@@ -7,6 +7,7 @@
 
 """Stage the pinned Windows compiler without changing the agent's execution policy."""
 from hashlib import file_digest
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -27,6 +28,12 @@ def main():
     scratch = ROOT / ".ci"
     installer = scratch / NAME
     destination = scratch / "inno"
+    installed = Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "Inno Setup 7"
+    if (installed / "ISCC.exe").is_file():
+        # A build agent that runs as a service cannot start the portable installer.
+        shutil.copytree(installed, destination)
+        print(f"Using the installed Inno Setup compiler from {installed}.")
+        return
     with urlopen(ORIGIN, timeout=60) as response, installer.open("xb") as output:
         shutil.copyfileobj(response, output)
     with installer.open("rb") as source:
