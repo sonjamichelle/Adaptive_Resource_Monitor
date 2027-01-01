@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.8.7.5_beta — 2027-01-01
+
+- Open the hover monitor only when the pointer is on the tray icon's picture. It also opened when the pointer passed beside, above or below the icon, and over other icons while ARM's icon was hidden in the overflow area. Clicking the icon still opens it.
+
 ## v0.8.7.4_beta — 2026-11-27
 
 - Identify ARM as Donationware in About and open the voluntary PayPal donation page from the Donate button. All application features, support options and public updates remain available regardless of a donation. DC-ANCSA v1.0 continues to govern use and distribution.

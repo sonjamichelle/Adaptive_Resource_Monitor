@@ -28,6 +28,24 @@ class NativeCursor:
         return None
 
 
+ICON = 16  # a tray picture's side, in logical pixels
+
+
+def icon_picture(slot, ratio):
+    """The picture of a tray icon within the slot Windows reports for it, in the slot's own pixels.
+
+    The slot is wider than the picture and as high as the taskbar, so the mouse is in it while it only
+    passes near the icon. For an icon in the hidden-icons flyout Windows reports the whole notification
+    area instead: that is no icon, and gives an empty rectangle.
+    """
+    side = round(ICON * ratio)
+    if slot.isEmpty() or max(slot.width(), slot.height()) > 4 * side:
+        return QRect()
+    picture = QRect(0, 0, min(side, slot.width()), min(side, slot.height()))
+    picture.moveCenter(slot.center())
+    return picture
+
+
 def place_popup(area, icon, size):
     width, height = min(size.width(), area.width()), min(size.height(), area.height())
     # Pick the edge adjacent to the icon, including vertical taskbars.
@@ -91,11 +109,13 @@ class HoverMonitor:
         raw, cursor = self.cursor.raw(), QCursor.pos()
         if raw is None:
             return
+        screen = QGuiApplication.screenAt(cursor) or QGuiApplication.primaryScreen()
+        ratio = screen.devicePixelRatio() if screen else 1
         hovered = None
         for machine, tray in self.icons.items():
             # Qt's Windows backend calls Shell_NotifyIconGetRect and exposes
             # the result in native pixels through QSystemTrayIcon.geometry().
-            if tray.geometry().contains(raw):
+            if icon_picture(tray.geometry(), ratio).contains(raw):
                 hovered = machine
                 break
         over = self.popup.isVisible() and (self.popup.frameGeometry().contains(cursor)

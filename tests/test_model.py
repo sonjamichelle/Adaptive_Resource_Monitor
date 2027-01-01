@@ -12,8 +12,8 @@ from arm.graphs import Dashboard, composite_samples
 from arm.model import (ALL, LOCAL, NETWORK, TOTAL, Availability, Connection, History, Status,
                        aggregate, current_reading, graph_scale, rate, readings)
 from arm.providers.gpu import engine_usage, gpu_metrics
-from arm.tray import HoverState, place_popup
-from PySide6.QtCore import QRect, QSize
+from arm.tray import HoverState, icon_picture, place_popup
+from PySide6.QtCore import QPoint, QRect, QSize
 
 
 class MachineDisplayTests(unittest.TestCase):
@@ -138,6 +138,16 @@ class ModelTests(unittest.TestCase):
             self.assertTrue(all(directions[key][1].machine == machine for key in NETWORK))
         settings.net_scale = 16384
         self.assertEqual(view.series(target.identifier, "net", tuple(NETWORK), TOTAL, 30, 30)[1], 16384)
+
+    def test_hover_counts_only_the_icon_picture(self):
+        picture = icon_picture(QRect(1615, 1050, 24, 30), 1)  # a slot measured on a 30 px taskbar
+        self.assertEqual((picture.width(), picture.height()), (16, 16))
+        self.assertTrue(picture.contains(QPoint(1627, 1065)))
+        for near in (QPoint(1616, 1065), QPoint(1637, 1065), QPoint(1627, 1052), QPoint(1627, 1078)):
+            self.assertFalse(picture.contains(near), near)
+        self.assertEqual(icon_picture(QRect(0, 0, 48, 60), 2).width(), 32)
+        # A hidden icon reports the whole notification area.
+        self.assertFalse(icon_picture(QRect(1591, 1050, 196, 30), 1).contains(QPoint(1600, 1060)))
 
     def test_hover_and_taskbar_edges(self):
         state = HoverState()
