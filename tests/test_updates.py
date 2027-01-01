@@ -41,7 +41,7 @@ class UpdateTests(unittest.TestCase):
         self.client = ReleaseClient({"base": "https://updates.example.test/gitea", "owner": "qa",
                                      "repository": "arm", "public_key": self.public})
         self.root = self.enterContext(TemporaryDirectory(prefix="arm-update-test-"))
-        self.work = Path(self.root)
+        self.work = Path(self.root).resolve()  # a service account's temp folder is a short 8.3 name
 
     def metadata(self, version=NEW):
         return {"protocol": 1, "application": APP_MODEL_ID, "architecture": "windows-x64", "version": version,

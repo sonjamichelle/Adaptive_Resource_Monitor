@@ -1229,7 +1229,7 @@ def child(args):
 def parent(args):
     desktop = f"ARM_Validation_{uuid4().hex[:10]}"
     with tempfile.TemporaryDirectory(prefix="arm-desktop-test-") as directory:
-        work = Path(directory)
+        work = Path(directory).resolve()
         command = [sys.executable, str(Path(__file__).resolve()), "--desktop", desktop, "--work", str(work)]
         if args.package:
             command.extend(("--package", str(args.package.resolve())))
