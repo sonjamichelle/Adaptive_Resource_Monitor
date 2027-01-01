@@ -887,7 +887,11 @@ def evaluate_app(work, results, short=False, captures=None):
 
     try:
         assert session.icons[LOCAL].icon().cacheKey() == session.brand_icon.cacheKey()
-        resources = ("cpu.util", "gpu.util", "ram.util", "gpu.vram_pct", "disk.total", "net.total")
+        resources = ("cpu.util", "ram.util", "disk.total", "net.total")
+        # A build machine may have no graphics card; where there is one, its readings must arrive.
+        results["gpu_present"] = gpu_present()
+        if results["gpu_present"]:
+            resources += ("gpu.util", "gpu.vram_pct")
         wait_for(lambda: all((r := session.collectors.history.latest(LOCAL, TOTAL, key)) and r.valid
                              for key in resources), 12)
         results["local_resources"] = {key: round(session.collectors.history.latest(LOCAL, TOTAL, key).value, 2)
@@ -1201,6 +1205,16 @@ def abrupt_display_child(args):
         assert session.popup.displayed == session.expanded.displayed == ("qa-remote",)
     finally:
         session.close()
+
+
+def gpu_present():
+    from arm.providers.gpu import Nvml
+    from arm.providers.native import adapters
+    nvml = Nvml()
+    try:
+        return bool(adapters() or nvml.devices)
+    finally:
+        nvml.close()
 
 
 def child(args):
